@@ -160,6 +160,7 @@ Common API statuses: `401` missing or invalid key · `429` rate limit or monthly
 - **Central Bank Rates API:** [allratestoday.com/central-bank-rates-api](https://allratestoday.com/central-bank-rates-api/)
 - **Download central bank rates:** [allratestoday.com/download-central-bank-rates](https://allratestoday.com/download-central-bank-rates/) — every bank's tables as Excel, CSV or JSON
 - **Website:** [allratestoday.com](https://allratestoday.com)
+- [Bank Exchange Rate API](https://allratestoday.com/bank-exchange-rate-api/) — live buy and sell rates from 1,200+ commercial banks in 120+ countries · [npm](https://www.npmjs.com/package/bank-exchange-rates) · [GitHub](https://github.com/AllRates-Today/bank-exchange-rates)
 - **API docs:** [allratestoday.com/docs](https://allratestoday.com/docs)
 - **Free API key:** [allratestoday.com/register](https://allratestoday.com/register)
 - **Pricing:** [allratestoday.com/pricing](https://allratestoday.com/pricing/)
