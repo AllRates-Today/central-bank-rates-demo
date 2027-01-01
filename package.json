@@ -5,9 +5,10 @@
   "description": "Sample website that pulls official exchange rates from 34 central banks using the AllRatesToday per-bank npm SDKs, and renders a static dashboard.",
   "type": "module",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs && node commercial.mjs"
   },
   "dependencies": {
+    "bank-exchange-rates": "^1.0.2",
     "bank-indonesia-exchange-rate": "^1.3.13",
     "bank-of-israel-exchange-rate": "^1.3.13",
     "bcb-exchange-rate": "^1.3.13",

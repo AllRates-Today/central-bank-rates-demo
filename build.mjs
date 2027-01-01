@@ -272,6 +272,10 @@ ${TAX_AUTHORITIES.map((b) => moreRow(b, 'tax-authority-rates-api')).join('\n')}
       </tbody>
     </table></div>
   </section>
+  <section class="more">
+    <h2>Commercial banks</h2>
+    <p class="lede">Need the buy and sell rates of a normal bank, such as HSBC or DBS? See the <a href="commercial-banks/">commercial bank list</a>, grouped by country.</p>
+  </section>
   <p class="pagefoot">More: <a href="demos/">front-end demos</a> (converter, FX ticker, central-bank comparison) built on the keyless endpoints.</p>
   <p class="pagefoot">Source on <a href="https://github.com/AllRates-Today/central-bank-rates-demo">GitHub</a> —
   rebuilds daily via GitHub Actions. Get your own free API key at
