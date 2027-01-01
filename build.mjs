@@ -44,9 +44,21 @@ console.log(`Fetching latest tables from ${BANKS.length} central banks…`);
 const results = await mapLimit(BANKS, CONCURRENCY, fetchBank);
 const ok = results.filter((r) => r.table);
 console.log(`Fetched ${ok.length}/${BANKS.length} banks.`);
+
+// When every fetch fails (for example the key is over its limit), keep the cards
+// from the published page. Each card shows its own rate date.
+const LIVE_URL = 'https://allrates-today.github.io/central-bank-rates-demo/';
+let previous = null;
 if (ok.length === 0) {
-  console.error('Every fetch failed — refusing to build an empty page.');
-  process.exit(1);
+  const live = await fetch(LIVE_URL).then((r) => (r.ok ? r.text() : ''));
+  const grid = live.match(/<div class="grid">\n([\s\S]*?<\/article>)\n  <\/div>/);
+  const stats = live.match(/<div class="stats">[\s\S]*?\n  <\/div>/);
+  if (!grid || !stats) {
+    console.error('Every fetch failed and there are no earlier cards to keep.');
+    process.exit(1);
+  }
+  previous = { grid: grid[1], stats: stats[0] };
+  console.warn('::warning::Every fetch failed. Keeping the cards from the published page.');
 }
 
 const PREFERRED_QUOTES = ['USD', 'EUR', 'GBP', 'JPY', 'CNY', 'INR', 'AUD', 'CHF'];
@@ -133,6 +145,15 @@ function moreRow(b) {
 const generatedAt = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 const totalPairs = ok.reduce((n, r) => n + r.table.rates.length, 0);
 
+const statsHtml = previous
+  ? `${previous.stats}${previous.stats.includes('class="notice"') ? '' : '\n  <p class="notice">The latest refresh failed, so the cards show the last tables fetched. Check the date on each card.</p>'}`
+  : `<div class="stats">
+    <div class="stat"><b>${ok.length}</b><span>banks fetched</span></div>
+    <div class="stat"><b>${totalPairs.toLocaleString('en-US')}</b><span>published pairs</span></div>
+    <div class="stat"><b>${BANKS.length}</b><span>npm SDKs used</span></div>
+    <div class="stat"><b>${generatedAt}</b><span>built (UTC, daily)</span></div>
+  </div>`;
+
 const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -175,6 +196,7 @@ h1{font-size:1.7rem;margin:0 0 .3rem}
 .card pre{background:var(--code-bg);color:var(--code-text);padding:.7rem .8rem;border-radius:.5rem;overflow-x:auto;font-size:.78rem;line-height:1.5}
 .card footer{margin-top:auto;font-size:.82rem;color:var(--muted)}
 .card footer a{color:var(--accent);text-decoration:none}
+.notice{color:var(--muted);font-size:.9rem;margin:0 0 1rem}
 .more{margin-top:2.5rem}
 .more h2{font-size:1.3rem;margin:0 0 .3rem}
 .more .scroll{overflow-x:auto}
@@ -194,15 +216,10 @@ h1{font-size:1.7rem;margin:0 0 .3rem}
   using one tiny npm package per bank (<code>ecb-exchange-rate</code>, <code>fed-exchange-rate</code>, …),
   all powered by the <a href="https://allratestoday.com/central-bank-rates-api/">AllRatesToday Central Bank Rates API</a>.
   These are the bank-published reference rates used for tax, customs, audit, and compliant invoicing — not market ticks.</p>
-  <div class="stats">
-    <div class="stat"><b>${ok.length}</b><span>banks fetched</span></div>
-    <div class="stat"><b>${totalPairs.toLocaleString('en-US')}</b><span>published pairs</span></div>
-    <div class="stat"><b>${BANKS.length}</b><span>npm SDKs used</span></div>
-    <div class="stat"><b>${generatedAt}</b><span>built (UTC, daily)</span></div>
-  </div>
+  ${statsHtml}
   <input id="filter" type="search" placeholder="Filter banks — try “japan”, “EUR”, or “nbp”…" aria-label="Filter banks">
   <div class="grid">
-${results.map(bankCard).join('\n')}
+${previous ? previous.grid : results.map(bankCard).join('\n')}
   </div>
   <section class="more">
     <h2>More central banks</h2>
