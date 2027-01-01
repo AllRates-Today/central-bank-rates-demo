@@ -21,7 +21,7 @@ These are the bank-published reference rates used for tax, customs, audit and co
 - 🗓️ **Daily rebuild** — a scheduled GitHub Actions workflow regenerates and redeploys the page daily, scheduled 06:30 UTC (GitHub may delay)
 - 🔒 **Key never shipped** — the API key is read from an Actions secret at build time and never appears in the repo or the published HTML
 - 🪶 **One static file** — the build writes a single `dist/index.html` with inline CSS, dark-mode support and a client-side bank filter
-- 🧯 **Fault tolerant** — a bank whose fetch fails renders an error card instead of breaking the build; the build only aborts if *every* fetch fails
+- 🧯 **Fault tolerant** — a bank whose fetch fails renders an error card instead of breaking the build; if a keyed call fails, the build reads that bank's latest table from the open endpoint, and if *every* fetch fails it keeps the cards from the published page
 
 ## 🔑 Get your API key
 
@@ -55,7 +55,7 @@ open dist/index.html
 3. Picks up to six representative pairs per bank (the bank's example pair, then `USD`, `EUR`, `GBP`, `JPY`, `CNY`, `INR`, `AUD`, `CHF`).
 4. Renders everything into one self-contained `dist/index.html`, with a per-bank "Use this SDK" snippet and links to npm, GitHub and the bank's API docs page.
 
-Missing the key exits with code 1 and a pointer to the register page. Every fetch failing also exits 1, rather than publishing an empty dashboard.
+Missing the key exits with code 1 and a pointer to the register page. If a keyed call fails, the build tries the open endpoint for that bank. If every fetch fails, it keeps the cards from the published page, and exits 1 only when there are none to keep.
 
 ## 🔄 How the daily rebuild works
 
@@ -148,7 +148,7 @@ The 34 banks wired into this demo, from [`banks.mjs`](banks.mjs). The API itself
 |---|---|---|
 | `Missing ALLRATES_API_KEY environment variable.` (exit 1) | No key in the environment | Export `ALLRATES_API_KEY`, or add the Actions secret for CI builds |
 | One card reads *"Fetch failed during this build"* | That bank's request threw; the message is printed to the build log and rendered on the card | Check the log line for the package name and the API error |
-| `Every fetch failed — refusing to build an empty page.` (exit 1) | Bad or exhausted key, or no network | Verify the key and your remaining quota |
+| `Every fetch failed and there are no earlier cards to keep.` (exit 1) | Bad or exhausted key, or no network | Verify the key and your remaining quota |
 | `An apiKey is required` thrown by an SDK | `options.apiKey` not passed | Pass `{ apiKey }` to every SDK call |
 
 Common API statuses: `401` missing or invalid key · `429` rate limit or monthly quota exceeded. Historical dates and time series (`getRatesForDate`, `getHistory`) need a [paid plan](https://allratestoday.com/pricing/).

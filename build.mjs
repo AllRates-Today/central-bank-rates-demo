@@ -14,6 +14,25 @@ if (!apiKey) {
 
 const CONCURRENCY = 6;
 
+// Used only when a keyed call fails: the latest table from the open endpoint.
+// Calls are spaced out to stay under its per-minute limit.
+const OPEN_GAP_MS = 2200;
+let openQueue = Promise.resolve();
+function fetchOpenTable(code) {
+  const run = openQueue.then(async () => {
+    const res = await fetch(`https://allratestoday.com/api/open/central-bank/${code}`, {
+      headers: { 'User-Agent': 'central-bank-rates-demo (+https://github.com/AllRates-Today/central-bank-rates-demo)' },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) throw new Error(`open endpoint returned ${res.status}`);
+    const table = await res.json();
+    if (!table.rates?.length) throw new Error('open endpoint returned no rates');
+    return table;
+  });
+  openQueue = run.catch(() => {}).then(() => new Promise((r) => setTimeout(r, OPEN_GAP_MS)));
+  return run;
+}
+
 async function fetchBank(bank) {
   // Each bank has its own npm package; the import IS the demo.
   const sdk = await import(bank.npm);
@@ -22,6 +41,11 @@ async function fetchBank(bank) {
     return { bank, table };
   } catch (err) {
     console.error(`  ${bank.npm}: ${err.message}`);
+    try {
+      return { bank, table: await fetchOpenTable(bank.code) };
+    } catch (openErr) {
+      console.error(`  ${bank.npm}: ${openErr.message}`);
+    }
     return { bank, error: err.message };
   }
 }
