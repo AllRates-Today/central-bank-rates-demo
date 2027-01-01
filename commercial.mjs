@@ -1,13 +1,26 @@
 // Builds dist/commercial-banks/index.html from the catalog inside the
 // bank-exchange-rates package. It makes no API calls.
 import { mkdir, writeFile } from 'node:fs/promises';
-import { countries, banks, BANK_COUNT, COUNTRY_COUNT } from 'bank-exchange-rates';
+import { countries, banks as packageBanks } from 'bank-exchange-rates';
+
+// Changes since bank-exchange-rates 1.0.2. Remove once a newer release has them.
+const RETIRED = new Set(['hr/croatiabanka', 'de/spkneuulm']);
+const ADDED = {
+  gb: [{ code: 'asda', name: 'Asda Travel Money' }, { code: 'tesco', name: 'Tesco Travel Money' }],
+};
+function banks(cc) {
+  const rows = packageBanks(cc).filter((b) => !RETIRED.has(`${cc}/${b.code}`));
+  const have = new Set(rows.map((b) => b.code));
+  return [...rows, ...(ADDED[cc] ?? []).filter((b) => !have.has(b.code))];
+}
 
 const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const num = (n) => n.toLocaleString('en-US');
 
 const list = [...countries()].sort((a, b) => a.name.localeCompare(b.name, 'en'));
+const BANK_COUNT = list.reduce((n, c) => n + banks(c.code).length, 0);
+const COUNTRY_COUNT = list.length;
 
 function section(c) {
   const rows = banks(c.code);
@@ -15,7 +28,7 @@ function section(c) {
   <summary><b>${esc(c.name)}</b> <span>${esc(c.currency)} · ${rows.length} ${rows.length === 1 ? 'bank' : 'banks'}</span></summary>
   <p><a href="https://allratestoday.com/bank-exchange-rate-api/${c.code}/">Today's bank rates in ${esc(c.name)}</a></p>
   <ul>
-${rows.map((b) => `    <li>${esc(b.name)} <code>${esc(c.code)}/${esc(b.code)}</code></li>`).join('\n')}
+${rows.map((b) => `    <li><a href="https://allratestoday.com/bank-exchange-rate-api/${c.code}/${b.code}/">${esc(b.name)}</a> <code>${esc(c.code)}/${esc(b.code)}</code></li>`).join('\n')}
   </ul>
 </details>`;
 }
