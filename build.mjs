@@ -2,7 +2,7 @@
 // Requires ALLRATES_API_KEY in the environment — get one at https://allratestoday.com/register
 import { mkdir, writeFile, cp } from 'node:fs/promises';
 import { BANKS } from './banks.mjs';
-import { MORE_BANKS } from './more-banks.mjs';
+import { MORE_BANKS, TAX_AUTHORITIES } from './more-banks.mjs';
 
 const apiKey = process.env.ALLRATES_API_KEY;
 if (!apiKey) {
@@ -159,11 +159,11 @@ console.log(pair);`;
   </article>`;
 }
 
-function moreRow(b) {
+function moreRow(b, hub = 'central-bank-rates-api') {
   const npm = b.npm
     ? `<a href="https://www.npmjs.com/package/${b.npm}">npm</a>`
     : '–';
-  return `<tr data-search="${esc(`${b.name} ${b.country} ${b.homeCcy} ${b.code}`.toLowerCase())}"><td>${esc(b.country)}</td><td><a href="https://allratestoday.com/central-bank-rates-api/${b.code}/">${esc(b.name)}</a></td><td>${esc(b.homeCcy)}</td><td><code>${b.code}</code></td><td>${npm}</td></tr>`;
+  return `<tr data-search="${esc(`${b.name} ${b.country} ${b.homeCcy} ${b.code}`.toLowerCase())}"><td>${esc(b.country)}</td><td><a href="https://allratestoday.com/${hub}/${b.code}/">${esc(b.name)}</a></td><td>${esc(b.homeCcy)}</td><td><code>${b.code}</code></td><td>${npm}</td></tr>`;
 }
 
 const generatedAt = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
@@ -227,6 +227,7 @@ h1{font-size:1.7rem;margin:0 0 .3rem}
 .more table{width:100%;border-collapse:collapse;font-size:.9rem}
 .more th,.more td{text-align:left;padding:.4rem .6rem .4rem 0;border-bottom:1px solid var(--border)}
 .more th{color:var(--muted)}
+.snippet{background:var(--code-bg);color:var(--code-text);padding:.8rem 1rem;border-radius:.5rem;overflow-x:auto;font-size:.82rem;line-height:1.5}
 .more a{color:var(--accent)}
 .error{color:var(--error);font-size:.85rem}
 .pagefoot{margin-top:2.5rem;color:var(--muted);font-size:.85rem}
@@ -251,7 +252,23 @@ ${previous ? previous.grid : results.map(bankCard).join('\n')}
     <div class="scroll"><table>
       <thead><tr><th>Country</th><th>Central bank</th><th>Currency</th><th>Code</th><th>Package</th></tr></thead>
       <tbody>
-${MORE_BANKS.map(moreRow).join('\n')}
+${MORE_BANKS.map((b) => moreRow(b)).join('\n')}
+      </tbody>
+    </table></div>
+  </section>
+  <section class="more">
+    <h2>Tax and customs authorities</h2>
+    <p class="lede">Official rates for VAT, duty and tax returns. Each authority has its own package with the same functions:</p>
+    <pre class="snippet"><code>${esc(`npm install @allratestoday/hmrc-exchange-rate
+
+import { getLatestRates } from '@allratestoday/hmrc-exchange-rate';
+
+const table = await getLatestRates({ apiKey: process.env.ALLRATES_API_KEY });
+console.log(table.rate_date, table.rates.length);`)}</code></pre>
+    <div class="scroll"><table>
+      <thead><tr><th>Country</th><th>Authority</th><th>Currency</th><th>Code</th><th>Package</th></tr></thead>
+      <tbody>
+${TAX_AUTHORITIES.map((b) => moreRow(b, 'tax-authority-rates-api')).join('\n')}
       </tbody>
     </table></div>
   </section>
