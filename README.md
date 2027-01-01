@@ -178,3 +178,5 @@ Common API statuses: `401` missing or invalid key · `429` rate limit or monthly
 ## 📜 License
 
 MIT, as declared in [`package.json`](package.json).
+
+<sub>AllRatesToday is a trading name of ALLRATESTODAY LIMITED, registered in England and Wales, company number 17660007.</sub>
