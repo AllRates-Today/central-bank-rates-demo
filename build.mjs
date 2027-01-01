@@ -2,6 +2,7 @@
 // Requires ALLRATES_API_KEY in the environment — get one at https://allratestoday.com/register
 import { mkdir, writeFile, cp } from 'node:fs/promises';
 import { BANKS } from './banks.mjs';
+import { MORE_BANKS } from './more-banks.mjs';
 
 const apiKey = process.env.ALLRATES_API_KEY;
 if (!apiKey) {
@@ -122,6 +123,13 @@ console.log(pair);`;
   </article>`;
 }
 
+function moreRow(b) {
+  const npm = b.npm
+    ? `<a href="https://www.npmjs.com/package/${b.npm}">npm</a>`
+    : '–';
+  return `<tr data-search="${esc(`${b.name} ${b.country} ${b.homeCcy} ${b.code}`.toLowerCase())}"><td>${esc(b.country)}</td><td><a href="https://allratestoday.com/central-bank-rates-api/${b.code}/">${esc(b.name)}</a></td><td>${esc(b.homeCcy)}</td><td><code>${b.code}</code></td><td>${npm}</td></tr>`;
+}
+
 const generatedAt = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 const totalPairs = ok.reduce((n, r) => n + r.table.rates.length, 0);
 
@@ -167,6 +175,13 @@ h1{font-size:1.7rem;margin:0 0 .3rem}
 .card pre{background:var(--code-bg);color:var(--code-text);padding:.7rem .8rem;border-radius:.5rem;overflow-x:auto;font-size:.78rem;line-height:1.5}
 .card footer{margin-top:auto;font-size:.82rem;color:var(--muted)}
 .card footer a{color:var(--accent);text-decoration:none}
+.more{margin-top:2.5rem}
+.more h2{font-size:1.3rem;margin:0 0 .3rem}
+.more .scroll{overflow-x:auto}
+.more table{width:100%;border-collapse:collapse;font-size:.9rem}
+.more th,.more td{text-align:left;padding:.4rem .6rem .4rem 0;border-bottom:1px solid var(--border)}
+.more th{color:var(--muted)}
+.more a{color:var(--accent)}
 .error{color:var(--error);font-size:.85rem}
 .pagefoot{margin-top:2.5rem;color:var(--muted);font-size:.85rem}
 .pagefoot a{color:var(--accent)}
@@ -189,6 +204,16 @@ h1{font-size:1.7rem;margin:0 0 .3rem}
   <div class="grid">
 ${results.map(bankCard).join('\n')}
   </div>
+  <section class="more">
+    <h2>More central banks</h2>
+    <p class="lede">The API also covers these. They are not fetched on this page; open a bank to see its latest table.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Country</th><th>Central bank</th><th>Currency</th><th>Code</th><th>Package</th></tr></thead>
+      <tbody>
+${MORE_BANKS.map(moreRow).join('\n')}
+      </tbody>
+    </table></div>
+  </section>
   <p class="pagefoot">More: <a href="demos/">front-end demos</a> (converter, FX ticker, central-bank comparison) built on the keyless endpoints.</p>
   <p class="pagefoot">Source on <a href="https://github.com/AllRates-Today/central-bank-rates-demo">GitHub</a> —
   rebuilds daily via GitHub Actions. Get your own free API key at
@@ -198,7 +223,7 @@ ${results.map(bankCard).join('\n')}
 const input=document.getElementById('filter');
 input.addEventListener('input',()=>{
   const q=input.value.trim().toLowerCase();
-  for(const card of document.querySelectorAll('.card'))
+  for(const card of document.querySelectorAll('[data-search]'))
     card.style.display=!q||card.dataset.search.includes(q)?'':'none';
 });
 </script>
